@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🍬 Candy Crush Game</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    font-size: 40px;
+    color: #fff;
+    margin-bottom: 5px;
+    text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+}
+
+h2 {
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 15px;
+}
+
+.grid {
+    width: 560px;
+    height: 560px;
+    background: #ffffff;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+}
+
+.grid div {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.grid div:hover {
+    transform: scale(1.08);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+}
+
+.grid div:active {
+    cursor: grabbing;
+    transform: scale(0.95);
+}
+
+/* Candy shine */
+.grid div[style*="red"] {
+    background: radial-gradient(circle at 30% 30%, #ff6b6b, #c0392b);
+}
+.grid div[style*="yellow"] {
+    background: radial-gradient(circle at 30% 30%, #ffe066, #f1c40f);
+}
+.grid div[style*="orange"] {
+    background: radial-gradient(circle at 30% 30%, #ff9f43, #e67e22);
+}
+.grid div[style*="purple"] {
+    background: radial-gradient(circle at 30% 30%, #c77dff, #6c3483);
+}
+.grid div[style*="green"] {
+    background: radial-gradient(circle at 30% 30%, #7bed9f, #27ae60);
+}
+.grid div[style*="blue"] {
+    background: radial-gradient(circle at 30% 30%, #74b9ff, #2980b9);
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍬 Candy Crush 🍬</h1>
+<h2>Score: <span id="score">0</span></h2>
+<div class="grid"></div>
+
+<script>
+const grid = document.querySelector('.grid')
+const scoreDisplay = document.getElementById('score')
+const width = 8
+let score = 0
+
+const candyColors = [
+    'red',
+    'yellow',
+    'orange',
+    'purple',
+    'green',
+    'blue'
+]
+
+const squares = []
+
+// Create board
+function createBoard() {
+    for (let i = 0; i < width * width; i++) {
+        const square = document.createElement('div')
+        square.setAttribute('draggable', true)
+        square.setAttribute('id', i)
+
+        let randomColor = candyColors[Math.floor(Math.random() * candyColors.length)]
+        square.style.backgroundColor = randomColor
+
+        grid.appendChild(square)
+        squares.push(square)
+    }
+}
+createBoard()
+
+let colorBeingDragged
+let colorBeingReplaced
+let squareIdBeingDragged
+let squareIdBeingReplaced
+
+// Drag events
+squares.forEach(square => square.addEventListener('dragstart', dragStart))
+squares.forEach(square => square.addEventListener('dragend', dragEnd))
+squares.forEach(square => square.addEventListener('dragover', e => e.preventDefault()))
+squares.forEach(square => square.addEventListener('dragenter', e => e.preventDefault()))
+squares.forEach(square => square.addEventListener('drop', dragDrop))
+
+function dragStart() {
+    colorBeingDragged = this.style.backgroundColor
+    squareIdBeingDragged = parseInt(this.id)
+}
+
+function dragDrop() {
+    colorBeingReplaced = this.style.backgroundColor
+    squareIdBeingReplaced = parseInt(this.id)
+
+    this.style.backgroundColor = colorBeingDragged
+    squares[squareIdBeingDragged].style.backgroundColor = colorBeingReplaced
+}
+
+function dragEnd() {
+    let validMoves = [
+        squareIdBeingDragged - 1,
+        squareIdBeingDragged + 1,
+        squareIdBeingDragged - width,
+        squareIdBeingDragged + width
+    ]
+
+    if (!validMoves.includes(squareIdBeingReplaced)) {
+        squares[squareIdBeingDragged].style.backgroundColor = colorBeingDragged
+        squares[squareIdBeingReplaced].style.backgroundColor = colorBeingReplaced
+    }
+}
+
+// Match row of 3
+function checkRowForThree() {
+    for (let i = 0; i < 61; i++) {
+        const row = [i, i+1, i+2]
+        const color = squares[i].style.backgroundColor
+        const notValid = [6,7,14,15,22,23,30,31,38,39,46,47,54,55]
+        if (notValid.includes(i)) continue
+
+        if (row.every(index => squares[index].style.backgroundColor === color && color !== '')) {
+            score += 3
+            scoreDisplay.textContent = score
+            row.forEach(index => squares[index].style.backgroundColor = '')
+        }
+    }
+}
+
+// Match column of 3
+function checkColumnForThree() {
+    for (let i = 0; i < 47; i++) {
+        const column = [i, i+width, i+width*2]
+        const color = squares[i].style.backgroundColor
+
+        if (column.every(index => squares[index].style.backgroundColor === color && color !== '')) {
+            score += 3
+            scoreDisplay.textContent = score
+            column.forEach(index => squares[index].style.backgroundColor = '')
+        }
+    }
+}
+
+// Move candies down
+function moveDown() {
+    for (let i = 0; i < 56; i++) {
+        if (squares[i + width].style.backgroundColor === '') {
+            squares[i + width].style.backgroundColor = squares[i].style.backgroundColor
+            squares[i].style.backgroundColor = ''
+        }
+    }
+
+    for (let i = 0; i < 8; i++) {
+        if (squares[i].style.backgroundColor === '') {
+            squares[i].style.backgroundColor =
+                candyColors[Math.floor(Math.random() * candyColors.length)]
+        }
+    }
+}
+
+// Game loop
+setInterval(() => {
+    checkRowForThree()
+    checkColumnForThree()
+    moveDown()
+}, 100)
+</script>
+
+</body>
+</html>
